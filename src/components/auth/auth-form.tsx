@@ -1,6 +1,7 @@
 "use client";
 
 import { Chrome, Mail } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState } from "react";
 import { loginAction, signInWithGoogleAction, signUpAction, type AuthState } from "@/app/auth/actions";
@@ -14,7 +15,17 @@ export function AuthForm({ mode, initialError }: { mode: "login" | "signup"; ini
     <main className="grid min-h-screen lg:grid-cols-[0.9fr_1.1fr]">
       <section className="flex items-center justify-center bg-ink px-6 py-12 text-white">
         <div className="max-w-lg">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-mint">Nexfolio</p>
+          <div className="flex items-center gap-4">
+            <Image
+              alt="Nexfolio logo"
+              className="rounded-2xl bg-white p-2"
+              height={68}
+              priority
+              src="/nexfolio.png"
+              width={68}
+            />
+            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-mint">Nexfolio</p>
+          </div>
           <h1 className="mt-5 text-5xl font-semibold leading-tight">
             Build a portfolio that feels ready for real opportunities.
           </h1>
