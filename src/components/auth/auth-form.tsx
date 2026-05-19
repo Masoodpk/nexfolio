@@ -40,7 +40,7 @@ export function AuthForm({ mode, initialError }: { mode: "login" | "signup"; ini
           <div>
             <h2 className="text-2xl font-semibold text-ink">{isSignup ? "Create your account" : "Welcome back"}</h2>
             <p className="mt-2 leading-6 text-ink/60">
-              {isSignup ? "Create an account with Supabase Auth." : "Login to continue editing your portfolio workspace."}
+              {isSignup ? "Create an account to start building your portfolio workspace." : "Login to continue editing your portfolio workspace."}
             </p>
           </div>
 

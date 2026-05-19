@@ -32,6 +32,7 @@ export type PortfolioData = {
   location: string;
   email: string;
   avatarUrl?: string;
+  showAvatar: boolean;
   about: string;
   stats: {
     label: string;

@@ -13,11 +13,13 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Upload,
   User
 } from "lucide-react";
 import Link from "next/link";
-import type { ElementType, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import type { ChangeEvent, ElementType, ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { DRAFT_STORAGE_KEY, PREVIEW_STORAGE_KEY } from "@/lib/preview-storage";
 import { samplePortfolio } from "@/lib/sample-portfolio";
 import { cn } from "@/lib/utils";
 import { getTemplate, templates } from "@/templates/template-registry";
@@ -35,13 +37,67 @@ const editorTabs: { id: EditorTab; label: string; icon: ElementType }[] = [
   { id: "design", label: "Design", icon: LayoutTemplate }
 ];
 
+const MAX_PROFILE_IMAGE_SIZE = 2 * 1024 * 1024;
+const PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PROFILE_IMAGE_ACCEPT = PROFILE_IMAGE_TYPES.join(",");
+const PROFILE_IMAGE_HELP = "PNG, JPG, or WebP. Max 2 MB.";
+const MAX_PROJECT_IMAGE_SIZE = 3 * 1024 * 1024;
+const PROJECT_IMAGE_HELP = "PNG, JPG, or WebP. Max 3 MB.";
+
+type StoredPortfolioState = {
+  templateId: TemplateId;
+  data: PortfolioData;
+  savedAt?: string;
+};
+
+function normalizeDraftData(data: PortfolioData): PortfolioData {
+  return {
+    ...samplePortfolio,
+    ...data,
+    socials: data.socials.map((social) => {
+      if (social.label === "GitHub" && social.url === "https://github.com") {
+        return { ...social, url: "https://github.com/your-username" };
+      }
+
+      if (social.label === "LinkedIn" && social.url === "https://linkedin.com") {
+        return { ...social, url: "https://linkedin.com/in/your-username" };
+      }
+
+      return social;
+    })
+  };
+}
+
 export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate?: TemplateId }) {
   const [activeTab, setActiveTab] = useState<EditorTab>("profile");
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>(initialTemplate);
   const [portfolio, setPortfolio] = useState<PortfolioData>(samplePortfolio);
+  const [profileImageError, setProfileImageError] = useState("");
+  const [projectImageErrors, setProjectImageErrors] = useState<Record<number, string>>({});
+  const [newSkill, setNewSkill] = useState("");
+  const [draftStatus, setDraftStatus] = useState("");
   const Template = useMemo(() => getTemplate(selectedTemplate).component, [selectedTemplate]);
 
+  useEffect(() => {
+    const storedDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+
+    if (!storedDraft) {
+      return;
+    }
+
+    try {
+      const draft = JSON.parse(storedDraft) as StoredPortfolioState;
+      setSelectedTemplate(draft.templateId);
+      setPortfolio(normalizeDraftData(draft.data));
+      setDraftStatus("Draft loaded");
+    } catch {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      setDraftStatus("Saved draft could not be loaded");
+    }
+  }, []);
+
   function updateField<K extends keyof PortfolioData>(key: K, value: PortfolioData[K]) {
+    setDraftStatus("Unsaved changes");
     setPortfolio((current) => ({ ...current, [key]: value }));
   }
 
@@ -73,6 +129,129 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
     );
   }
 
+  function updateStat(index: number, value: { label: string; value: string }) {
+    updateField(
+      "stats",
+      portfolio.stats.map((stat, statIndex) => (statIndex === index ? value : stat))
+    );
+  }
+
+  function addSkill() {
+    const skill = newSkill.trim();
+
+    if (!skill) {
+      return;
+    }
+
+    updateField("skills", [...portfolio.skills, skill]);
+    setNewSkill("");
+  }
+
+  function removeSkill(index: number) {
+    updateField(
+      "skills",
+      portfolio.skills.filter((_, skillIndex) => skillIndex !== index)
+    );
+  }
+
+  function handleProjectImageUpload(index: number, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!PROFILE_IMAGE_TYPES.includes(file.type)) {
+      setProjectImageErrors((current) => ({ ...current, [index]: "Unsupported file type. Upload a PNG, JPG, or WebP image." }));
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PROJECT_IMAGE_SIZE) {
+      setProjectImageErrors((current) => ({ ...current, [index]: "Image is too large. Maximum project image size is 3 MB." }));
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        const imageUrl = reader.result;
+        setProjectImageErrors((current) => ({ ...current, [index]: "" }));
+        updateProject(index, { ...portfolio.projects[index], imageUrl });
+      }
+    };
+    reader.onerror = () => {
+      setProjectImageErrors((current) => ({ ...current, [index]: "Could not read this image. Please try another file." }));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeProjectImage(index: number) {
+    setProjectImageErrors((current) => ({ ...current, [index]: "" }));
+    updateProject(index, { ...portfolio.projects[index], imageUrl: "" });
+  }
+
+  function handleProfileImageUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!PROFILE_IMAGE_TYPES.includes(file.type)) {
+      setProfileImageError("Unsupported file type. Upload a PNG, JPG, or WebP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PROFILE_IMAGE_SIZE) {
+      setProfileImageError("Image is too large. Maximum profile image size is 2 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        const avatarUrl = reader.result;
+        setProfileImageError("");
+        setDraftStatus("Unsaved changes");
+        setPortfolio((current) => ({ ...current, avatarUrl, showAvatar: true }));
+      }
+    };
+    reader.onerror = () => {
+      setProfileImageError("Could not read this image. Please try another file.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeProfileImage() {
+    setProfileImageError("");
+    updateField("avatarUrl", "");
+  }
+
+  function createStoredState(): StoredPortfolioState {
+    return {
+      templateId: selectedTemplate,
+      data: portfolio,
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  function saveDraft() {
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(createStoredState()));
+      setDraftStatus("Draft saved");
+    } catch {
+      setDraftStatus("Draft could not be saved. Try a smaller profile image.");
+    }
+  }
+
+  function savePreviewData() {
+    window.localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(createStoredState()));
+  }
+
   const slug = portfolio.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "portfolio";
 
   return (
@@ -89,11 +268,19 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <button className="inline-flex items-center gap-2 rounded border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm">
+            <button
+              className="inline-flex items-center gap-2 rounded border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm"
+              onClick={saveDraft}
+              type="button"
+            >
               <Save size={16} />
               Save draft
             </button>
-            <Link className="inline-flex items-center gap-2 rounded border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm" href="/masood">
+            <Link
+              className="inline-flex items-center gap-2 rounded border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm"
+              href="/preview"
+              onClick={savePreviewData}
+            >
               <Eye size={16} />
               Preview page
             </Link>
@@ -101,6 +288,11 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
               <Rocket size={16} />
               Publish
             </button>
+            {draftStatus ? (
+              <span className="inline-flex items-center rounded bg-white/70 px-3 py-2 text-sm font-semibold text-ink/60">
+                {draftStatus}
+              </span>
+            ) : null}
           </div>
         </div>
       </header>
@@ -136,23 +328,96 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
                 <TextArea label="Headline" value={portfolio.headline} onChange={(value) => updateField("headline", value)} rows={3} />
                 <TextArea label="About" value={portfolio.about} onChange={(value) => updateField("about", value)} rows={5} />
                 <TextArea label="Short intro for hero" value={portfolio.intro} onChange={(value) => updateField("intro", value)} rows={4} />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TextInput label="Location" value={portfolio.location} onChange={(value) => updateField("location", value)} />
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-ink/70">Profile picture</span>
+                    <label className="inline-flex items-center gap-2 text-sm font-semibold text-ink/65">
+                      <input
+                        checked={portfolio.showAvatar}
+                        className="size-4 accent-ink"
+                        type="checkbox"
+                        onChange={(event) => updateField("showAvatar", event.target.checked)}
+                      />
+                      Show photo card
+                    </label>
+                  </div>
+                  {portfolio.showAvatar ? (
+                    <label className="flex cursor-pointer items-center justify-between gap-4 rounded border border-dashed border-ink/20 bg-paper/50 px-4 py-4 transition hover:border-clay">
+                      <span>
+                        <span className="block font-semibold text-ink">Upload image</span>
+                        <span className="mt-1 block text-sm leading-6 text-ink/55">{PROFILE_IMAGE_HELP}</span>
+                      </span>
+                      <span className="grid size-11 shrink-0 place-items-center rounded bg-white text-ink shadow-sm">
+                        <Upload size={18} />
+                      </span>
+                      <input className="sr-only" type="file" accept={PROFILE_IMAGE_ACCEPT} onChange={handleProfileImageUpload} />
+                    </label>
+                  ) : (
+                    <p className="rounded bg-paper px-3 py-2 text-sm leading-6 text-ink/60">
+                      The portfolio preview will hide the full profile photo card.
+                    </p>
+                  )}
+                  {profileImageError ? <p className="rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{profileImageError}</p> : null}
+                  {portfolio.showAvatar && portfolio.avatarUrl ? (
+                    <div className="flex items-center gap-3 rounded border border-ink/10 bg-white p-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="size-14 rounded object-cover" src={portfolio.avatarUrl} alt="Profile preview" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-ink">Profile preview ready</p>
+                        <p className="text-xs leading-5 text-ink/50">This image is shown in the live portfolio preview.</p>
+                      </div>
+                      <button
+                        className="grid size-9 shrink-0 place-items-center rounded border border-ink/15 text-ink/60 transition hover:border-clay hover:text-clay"
+                        onClick={removeProfileImage}
+                        type="button"
+                        aria-label="Remove profile image"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ) : null}
                   <TextInput label="Profile image URL" value={portfolio.avatarUrl ?? ""} onChange={(value) => updateField("avatarUrl", value)} />
                 </div>
-                <TextInput
-                  label="Skills"
-                  value={portfolio.skills.join(", ")}
-                  onChange={(value) =>
-                    updateField(
-                      "skills",
-                      value
-                        .split(",")
-                        .map((skill) => skill.trim())
-                        .filter(Boolean)
-                    )
-                  }
-                />
+                <TextInput label="Location" value={portfolio.location} onChange={(value) => updateField("location", value)} />
+                <div className="grid gap-2">
+                  <span className="text-sm font-semibold text-ink/70">Skills</span>
+                  <div className="flex gap-2">
+                    <input
+                      className="min-w-0 flex-1 rounded border border-ink/15 bg-white px-3 py-3 outline-none focus:border-clay"
+                      value={newSkill}
+                      onChange={(event) => setNewSkill(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          addSkill();
+                        }
+                      }}
+                      placeholder="Add a skill, e.g. React"
+                    />
+                    <button className="rounded bg-ink px-4 py-3 text-sm font-semibold text-white" onClick={addSkill} type="button">
+                      Add
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {portfolio.skills.map((skill, index) => (
+                      <span key={`${skill}-${index}`} className="inline-flex items-center gap-2 rounded bg-paper px-3 py-2 text-sm font-semibold text-ink">
+                        {skill}
+                        <button className="text-ink/45 hover:text-clay" onClick={() => removeSkill(index)} type="button" aria-label={`Remove ${skill}`}>
+                          <Trash2 size={14} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-4 rounded border border-ink/10 bg-paper/50 p-4">
+                  <SectionTitle title="Hero stats" />
+                  {portfolio.stats.map((stat, index) => (
+                    <div key={`${stat.label}-${index}`} className="grid gap-3 rounded bg-white p-3 md:grid-cols-[0.55fr_1fr]">
+                      <TextInput label="Number" value={stat.value} onChange={(value) => updateStat(index, { ...stat, value })} />
+                      <TextInput label="Text" value={stat.label} onChange={(value) => updateStat(index, { ...stat, label: value })} />
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -198,7 +463,7 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
                       onClick={() =>
                         updateField("projects", [
                           ...portfolio.projects,
-                          { title: "New project", description: "Describe the problem, your role, and the result.", tags: ["Next.js"] }
+                          { title: "New project", description: "Describe the problem, your role, and the result.", tags: ["Next.js"], imageUrl: "" }
                         ])
                       }
                     >
@@ -229,6 +494,38 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
                       }
                     />
                     <TextInput label="Project URL" value={project.url ?? ""} onChange={(value) => updateProject(index, { ...project, url: value })} />
+                    <div className="grid gap-2">
+                      <span className="text-sm font-semibold text-ink/70">Project image</span>
+                      <label className="flex cursor-pointer items-center justify-between gap-4 rounded border border-dashed border-ink/20 bg-white px-4 py-4 transition hover:border-clay">
+                        <span>
+                          <span className="block font-semibold text-ink">Upload project image</span>
+                          <span className="mt-1 block text-sm leading-6 text-ink/55">{PROJECT_IMAGE_HELP}</span>
+                        </span>
+                        <span className="grid size-11 shrink-0 place-items-center rounded bg-paper text-ink shadow-sm">
+                          <Upload size={18} />
+                        </span>
+                        <input className="sr-only" type="file" accept={PROFILE_IMAGE_ACCEPT} onChange={(event) => handleProjectImageUpload(index, event)} />
+                      </label>
+                      {projectImageErrors[index] ? <p className="rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{projectImageErrors[index]}</p> : null}
+                      {project.imageUrl ? (
+                        <div className="flex items-center gap-3 rounded border border-ink/10 bg-white p-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img className="size-16 rounded object-cover" src={project.imageUrl} alt={`${project.title} preview`} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-ink">Project image ready</p>
+                            <p className="text-xs leading-5 text-ink/50">This image appears in the recent works section.</p>
+                          </div>
+                          <button
+                            className="grid size-9 shrink-0 place-items-center rounded border border-ink/15 text-ink/60 transition hover:border-clay hover:text-clay"
+                            onClick={() => removeProjectImage(index)}
+                            type="button"
+                            aria-label="Remove project image"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
                     <TextInput label="Project image URL" value={project.imageUrl ?? ""} onChange={(value) => updateProject(index, { ...project, imageUrl: value })} />
                   </EditableBlock>
                 ))}
@@ -319,7 +616,10 @@ export function PortfolioBuilder({ initialTemplate = "aura" }: { initialTemplate
                         "rounded border p-4 text-left transition",
                         selectedTemplate === template.id ? "border-clay bg-clay/10" : "border-ink/10 bg-white hover:border-ink/25"
                       )}
-                      onClick={() => setSelectedTemplate(template.id)}
+                      onClick={() => {
+                        setDraftStatus("Unsaved changes");
+                        setSelectedTemplate(template.id);
+                      }}
                     >
                       <span className="block font-semibold">{template.name}</span>
                       <span className="mt-1 block text-sm leading-6 text-ink/60">{template.description}</span>

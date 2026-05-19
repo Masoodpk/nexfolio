@@ -8,6 +8,7 @@ export const samplePortfolio: PortfolioData = {
   location: "Kerala, India",
   email: "hello@nexfolio.app",
   avatarUrl: "",
+  showAvatar: true,
   about:
     "I build portfolio sites, dashboards, landing pages, and web apps using React, Next.js, TypeScript, Tailwind, and Supabase.",
   stats: [
@@ -83,8 +84,8 @@ export const samplePortfolio: PortfolioData = {
   ],
   education: "BCA / Web development, UI design, and product engineering practice",
   socials: [
-    { label: "GitHub", url: "https://github.com" },
-    { label: "LinkedIn", url: "https://linkedin.com" }
+    { label: "GitHub", url: "https://github.com/your-username" },
+    { label: "LinkedIn", url: "https://linkedin.com/in/your-username" }
   ],
   theme: {
     accent: "#8b5cf6",

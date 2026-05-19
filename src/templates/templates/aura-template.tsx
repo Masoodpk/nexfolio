@@ -5,6 +5,7 @@ const skillIcons = [Code2, Layers, Gem, Palette, Sparkles, Code2];
 
 export function AuraTemplate({ data }: { data: PortfolioData }) {
   const accent = data.theme.accent || "#8b5cf6";
+  const showAvatar = data.showAvatar !== false;
 
   return (
     <article className="min-h-full bg-[#050407] text-white">
@@ -31,7 +32,7 @@ export function AuraTemplate({ data }: { data: PortfolioData }) {
             </div>
           </nav>
 
-          <div className="grid items-center gap-10 py-16 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className={showAvatar ? "grid items-center gap-10 py-16 lg:grid-cols-[1.1fr_0.9fr]" : "grid items-center gap-10 py-16"}>
             <div>
               <p className="text-lg font-semibold text-white/85">I am {data.name.split(" ")[0]}</p>
               <h1 className="mt-3 max-w-3xl text-5xl font-bold leading-tight md:text-7xl" style={{ color: accent }}>
@@ -59,21 +60,23 @@ export function AuraTemplate({ data }: { data: PortfolioData }) {
               </div>
             </div>
 
-            <div className="justify-self-center lg:justify-self-end">
-              <div className="relative size-72 rotate-3 overflow-hidden rounded-[28px] border border-white/10 bg-[#15101d] shadow-[0_0_80px_rgba(139,92,246,0.32)] md:size-80">
-                {data.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="h-full w-full object-cover" src={data.avatarUrl} alt={data.name} />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center bg-[linear-gradient(135deg,#1d1128,#0c0712)] p-8 text-center">
-                    <div className="grid size-28 place-items-center rounded-full" style={{ backgroundColor: accent }}>
-                      <span className="text-5xl font-bold text-white">{data.name.charAt(0)}</span>
+            {showAvatar ? (
+              <div className="justify-self-center lg:justify-self-end">
+                <div className="relative size-72 rotate-3 overflow-hidden rounded-[28px] border border-white/10 bg-[#15101d] shadow-[0_0_80px_rgba(139,92,246,0.32)] md:size-80">
+                  {data.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="h-full w-full object-cover" src={data.avatarUrl} alt={data.name} />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center bg-[linear-gradient(135deg,#1d1128,#0c0712)] p-8 text-center">
+                      <div className="grid size-28 place-items-center rounded-full" style={{ backgroundColor: accent }}>
+                        <span className="text-5xl font-bold text-white">{data.name.charAt(0)}</span>
+                      </div>
+                      <p className="mt-5 text-sm leading-6 text-white/58">Upload a profile picture in the editor to replace this block.</p>
                     </div>
-                    <p className="mt-5 text-sm leading-6 text-white/58">Add a profile image URL in the editor to replace this block.</p>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
           <div className="grid gap-5 pb-14 sm:grid-cols-2 lg:grid-cols-4">
