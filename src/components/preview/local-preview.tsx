@@ -12,9 +12,14 @@ type PreviewPayload = {
   data: PortfolioData;
 };
 
+type StoredPreviewPayload = {
+  templateId: TemplateId | "aura";
+  data: PortfolioData;
+};
+
 export function LocalPreview() {
   const [payload, setPayload] = useState<PreviewPayload>({
-    templateId: "aura",
+    templateId: "minimalist-1",
     data: samplePortfolio
   });
 
@@ -26,7 +31,8 @@ export function LocalPreview() {
     }
 
     try {
-      setPayload(JSON.parse(storedPreview) as PreviewPayload);
+      const parsed = JSON.parse(storedPreview) as StoredPreviewPayload;
+      setPayload({ ...parsed, templateId: parsed.templateId === "aura" ? "minimalist-1" : parsed.templateId });
     } catch {
       window.localStorage.removeItem(PREVIEW_STORAGE_KEY);
     }
@@ -35,11 +41,11 @@ export function LocalPreview() {
   const Template = getTemplate(payload.templateId).component;
 
   return (
-    <main className="min-h-screen bg-[#050407]">
-      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#050407]/90 px-4 py-3 backdrop-blur">
+    <main className="min-h-screen bg-paper">
+      <div className="sticky top-0 z-10 border-b border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <p className="text-sm font-semibold text-white/65">Preview mode</p>
-          <Link className="rounded bg-white px-4 py-2 text-sm font-semibold text-ink" href="/dashboard/demo/edit">
+          <p className="text-sm font-semibold text-ink/55">Preview mode</p>
+          <Link className="rounded-full bg-mint px-4 py-2 text-sm font-semibold text-ink shadow-lift" href="/dashboard/demo/edit">
             Back to editor
           </Link>
         </div>

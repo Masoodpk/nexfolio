@@ -87,8 +87,18 @@ export const samplePortfolio: PortfolioData = {
     { label: "GitHub", url: "https://github.com/your-username" },
     { label: "LinkedIn", url: "https://linkedin.com/in/your-username" }
   ],
+  sections: [
+    { id: "profile", label: "Profile", visible: true },
+    { id: "projects", label: "Projects", visible: true },
+    { id: "services", label: "Services", visible: true },
+    { id: "skills", label: "Toolbox", visible: true },
+    { id: "about", label: "About me", visible: true },
+    { id: "experience", label: "Works/Experience", visible: true },
+    { id: "education", label: "Education", visible: true },
+    { id: "contact", label: "Contact", visible: true }
+  ],
   theme: {
-    accent: "#8b5cf6",
+    accent: "#d77b57",
     font: "sans"
   }
 };

@@ -1,5 +1,6 @@
 import type { PortfolioData, TemplateId } from "@/types/portfolio";
-import { AuraTemplate } from "./templates/aura-template";
+import { MinimalistOneTemplate } from "./templates/minimalist-one-template";
+import { BentoTemplate } from "./templates/bento-template";
 
 export type PortfolioTemplate = {
   id: TemplateId;
@@ -10,10 +11,16 @@ export type PortfolioTemplate = {
 
 export const templates: PortfolioTemplate[] = [
   {
-    id: "aura",
-    name: "Aura",
-    description: "Dark modern developer portfolio with hero, services, project gallery, skills, and contact sections.",
-    component: AuraTemplate
+    id: "minimalist-1",
+    name: "Minimalist #1",
+    description: "Soft minimalist portfolio with editorial typography, pastel work cards, section ordering, and clean responsive content blocks.",
+    component: MinimalistOneTemplate
+  },
+  {
+    id: "bento",
+    name: "Bento",
+    description: "Bento grid layout portfolio with clean cards, rounded corners, and a fresh, modern design.",
+    component: BentoTemplate
   }
 ];
 

@@ -1,4 +1,12 @@
-export type TemplateId = "aura";
+export type TemplateId = "minimalist-1" | "bento";
+
+export type SectionId = "profile" | "services" | "projects" | "skills" | "about" | "experience" | "contact" | "education";
+
+export type PortfolioSection = {
+  id: SectionId;
+  label: string;
+  visible: boolean;
+};
 
 export type SocialLink = {
   label: string;
@@ -44,6 +52,7 @@ export type PortfolioData = {
   experience: ExperienceItem[];
   education: string;
   socials: SocialLink[];
+  sections: PortfolioSection[];
   theme: {
     accent: string;
     font: "sans" | "serif";

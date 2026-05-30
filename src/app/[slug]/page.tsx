@@ -5,7 +5,7 @@ import type { TemplateId } from "@/types/portfolio";
 
 const publishedDemo = {
   slug: "masood",
-  templateId: "aura" as TemplateId,
+  templateId: "minimalist-1" as TemplateId,
   data: samplePortfolio
 };
 
