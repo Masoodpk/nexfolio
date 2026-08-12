@@ -32,7 +32,7 @@ const MAX_PROJECT_IMAGE_SIZE = 3 * 1024 * 1024;
 const PROJECT_IMAGE_HELP = "PNG, JPG, or WebP. Max 3 MB.";
 
 type StoredPortfolioState = {
-  templateId: TemplateId | "aura";
+  templateId: TemplateId | "aura" | "tabbed-card";
   data: PortfolioData;
   savedAt?: string;
 };
@@ -65,7 +65,25 @@ function normalizeDraftData(data: PortfolioData): PortfolioData {
   };
 }
 
-export function PortfolioBuilder({ initialTemplate = "minimalist-1" }: { initialTemplate?: TemplateId }) {
+function normalizeTemplateId(templateId: StoredPortfolioState["templateId"]): TemplateId {
+  if (templateId === "aura") {
+    return "minimalist-1";
+  }
+
+  if (templateId === "tabbed-card") {
+    return "simple-profile";
+  }
+
+  return templateId;
+}
+
+export function PortfolioBuilder({
+  initialTemplate = "minimalist-1",
+  preferInitialTemplate = false
+}: {
+  initialTemplate?: TemplateId;
+  preferInitialTemplate?: boolean;
+}) {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>(initialTemplate);
   const [portfolio, setPortfolio] = useState<PortfolioData>(samplePortfolio);
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
@@ -85,14 +103,14 @@ export function PortfolioBuilder({ initialTemplate = "minimalist-1" }: { initial
 
     try {
       const draft = JSON.parse(storedDraft) as StoredPortfolioState;
-      setSelectedTemplate(draft.templateId === "aura" ? "minimalist-1" : draft.templateId);
+      setSelectedTemplate(preferInitialTemplate ? initialTemplate : normalizeTemplateId(draft.templateId));
       setPortfolio(normalizeDraftData(draft.data));
-      setDraftStatus("Draft loaded");
+      setDraftStatus(preferInitialTemplate ? "Draft content loaded" : "Draft loaded");
     } catch {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
       setDraftStatus("Saved draft could not be loaded");
     }
-  }, []);
+  }, [initialTemplate, preferInitialTemplate]);
 
   function updateField<K extends keyof PortfolioData>(key: K, value: PortfolioData[K]) {
     setDraftStatus("Unsaved changes");
@@ -273,7 +291,15 @@ export function PortfolioBuilder({ initialTemplate = "minimalist-1" }: { initial
   }
 
   function savePreviewData() {
-    window.localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(createStoredState()));
+    const state = createStoredState();
+    const serializedState = JSON.stringify(state);
+
+    try {
+      window.localStorage.setItem(PREVIEW_STORAGE_KEY, serializedState);
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, serializedState);
+    } catch {
+      setDraftStatus("Preview could not be saved. Try a smaller profile image.");
+    }
   }
 
   const slug = portfolio.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "portfolio";

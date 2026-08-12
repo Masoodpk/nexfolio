@@ -1,4 +1,4 @@
-export type TemplateId = "minimalist-1" | "bento";
+export type TemplateId = "minimalist-1" | "bento" | "simple-profile";
 
 export type SectionId = "profile" | "services" | "projects" | "skills" | "about" | "experience" | "contact" | "education";
 

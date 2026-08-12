@@ -13,9 +13,21 @@ type PreviewPayload = {
 };
 
 type StoredPreviewPayload = {
-  templateId: TemplateId | "aura";
+  templateId: TemplateId | "aura" | "tabbed-card";
   data: PortfolioData;
 };
+
+function normalizeTemplateId(templateId: StoredPreviewPayload["templateId"]): TemplateId {
+  if (templateId === "aura") {
+    return "minimalist-1";
+  }
+
+  if (templateId === "tabbed-card") {
+    return "simple-profile";
+  }
+
+  return templateId;
+}
 
 export function LocalPreview() {
   const [payload, setPayload] = useState<PreviewPayload>({
@@ -32,7 +44,7 @@ export function LocalPreview() {
 
     try {
       const parsed = JSON.parse(storedPreview) as StoredPreviewPayload;
-      setPayload({ ...parsed, templateId: parsed.templateId === "aura" ? "minimalist-1" : parsed.templateId });
+      setPayload({ ...parsed, templateId: normalizeTemplateId(parsed.templateId) });
     } catch {
       window.localStorage.removeItem(PREVIEW_STORAGE_KEY);
     }
@@ -45,7 +57,7 @@ export function LocalPreview() {
       <div className="sticky top-0 z-10 border-b border-ink/10 bg-paper/85 px-4 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <p className="text-sm font-semibold text-ink/55">Preview mode</p>
-          <Link className="rounded-full bg-mint px-4 py-2 text-sm font-semibold text-ink shadow-lift" href="/dashboard/demo/edit">
+          <Link className="rounded-full bg-mint px-4 py-2 text-sm font-semibold text-ink shadow-lift" href={`/dashboard/demo/edit?template=${payload.templateId}`}>
             Back to editor
           </Link>
         </div>

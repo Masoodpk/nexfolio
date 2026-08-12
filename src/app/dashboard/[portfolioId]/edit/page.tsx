@@ -4,7 +4,7 @@ import type { TemplateId } from "@/types/portfolio";
 
 export const dynamic = "force-dynamic";
 
-const validTemplates: TemplateId[] = ["minimalist-1", "bento"];
+const validTemplates: TemplateId[] = ["minimalist-1", "bento", "simple-profile"];
 
 export default async function EditPortfolioPage({
   searchParams
@@ -14,7 +14,8 @@ export default async function EditPortfolioPage({
   await requireUser();
 
   const { template } = await searchParams;
-  const initialTemplate = validTemplates.includes(template as TemplateId) ? (template as TemplateId) : "minimalist-1";
+  const hasTemplateSelection = validTemplates.includes(template as TemplateId);
+  const initialTemplate = hasTemplateSelection ? (template as TemplateId) : "minimalist-1";
 
-  return <PortfolioBuilder initialTemplate={initialTemplate} />;
+  return <PortfolioBuilder initialTemplate={initialTemplate} preferInitialTemplate={hasTemplateSelection} />;
 }
